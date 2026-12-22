@@ -1,7 +1,19 @@
 # patternz
 
-Create optical art with stripes, rings, rays and halftone dots.
+Design optical patterns with stripes, rings, rays and halftone dots.
 
 [Open patternz](https://nazyurtal.github.io/patternz/)
 
-Open `index.html` and adjust the pattern. Add a second layer for a moiré effect. Export SVG or PNG, or save the settings as JSON to edit later.
+## How to use
+
+1. Choose a pattern and adjust its density, spacing and distortion.
+2. Add a second layer and rotate it slightly to create a moiré effect.
+3. Explore **Variations** or save a favorite in the browser. Use **Export JSON** to move the settings to another device.
+
+## Export
+
+Download an editable SVG or a PNG. Use **Import JSON** to reopen saved settings.
+
+## Run locally
+
+Open `index.html` in a browser. The [user guide](docs/USER_GUIDE.md) covers the pattern controls.
