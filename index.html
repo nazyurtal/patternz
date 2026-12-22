@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>patternz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -551,10 +554,33 @@ const SIZES=[['Square',1000,1000],['Instagram 4:5',1080,1350],['Story 9:16',1080
 /* ============================================================
    State, history, storage
    ============================================================ */
-let S = Object.assign({}, DEF);
+// Only allow editor values into the SVG renderer, including on reload.
+const rules = new Map(SCHEMA.flatMap(group=>group.items).map(item=>[item.k,item]));
+function readSettings(input){
+  if(!input || typeof input!=='object' || Array.isArray(input)) throw Error('Invalid settings');
+  const out={...DEF,palette:[...DEF.palette]};
+  const color=v=>typeof v==='string' && /^#[0-9a-f]{6}$/i.test(v);
+  for(const key of Object.keys(DEF)){
+    if(!Object.prototype.hasOwnProperty.call(input,key)) continue;
+    const value=input[key], rule=rules.get(key);
+    let valid=false;
+    if(key==='palette') valid=Array.isArray(value) && value.length>0 && value.length<=256 && value.every(color);
+    else if(key==='W'||key==='H') valid=Number.isInteger(value) && value>=16 && value<=10000;
+    else if(typeof DEF[key]==='boolean') valid=typeof value==='boolean';
+    else if(typeof DEF[key]==='number'){
+      valid=Number.isFinite(value) && rule && value>=rule.min && value<=rule.max &&
+        (rule.step!==1 || Number.isInteger(value));
+    } else if(rule?.opts) valid=rule.opts.some(([option])=>option===value);
+    else valid=color(value);
+    if(!valid) throw Error('Invalid setting: '+key);
+    out[key]=value;
+  }
+  return out;
+}
+let S = readSettings(DEF);
 let hist=[], fut=[], lastCommitted=null, commitT=null;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-{const last=store.get('opart.last'); if(last) S=Object.assign({},DEF,last);}
+{const last=store.get('opart.last'); if(last){try{S=readSettings(last)}catch{ /* Keep defaults for invalid storage. */ }}}
 lastCommitted=JSON.stringify(S);
 
 function commit(now){
@@ -563,7 +589,7 @@ function commit(now){
   now?go():commitT=setTimeout(go,350);
 }
 function setState(obj, full){
-  S = full ? Object.assign({},DEF,obj) : Object.assign({},S,obj);
+  S = full ? readSettings(obj) : Object.assign({},S,obj);
   buildControls(); render(); commit(true);
 }
 function undo(){ commit(true); if(!hist.length)return; fut.push(lastCommitted); lastCommitted=hist.pop(); S=JSON.parse(lastCommitted); store.set('opart.last',S); buildControls(); render(); updUndo(); }
@@ -1133,7 +1159,7 @@ function makeCtl(it){
       sw.querySelector('.x').addEventListener('click',e=>{e.preventDefault(); if(S.palette.length>1){S.palette.splice(i,1); buildControls(); render(); commit(true);}});
       pal.appendChild(sw);
     });
-    const addB=document.createElement('button'); addB.className='btn'; addB.textContent='+'; addB.title='Add color';
+    const addB=document.createElement('button'); addB.className='btn'; addB.textContent='+'; addB.title='Add color'; addB.disabled=S.palette.length>=256;
     addB.onclick=()=>{S.palette=[...S.palette,'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0')]; buildControls(); render(); commit(true);};
     pal.appendChild(addB);
     const sh=document.createElement('button'); sh.className='btn'; sh.innerHTML=SHUF; sh.title='Shuffle';
@@ -1171,7 +1197,7 @@ function makeCtl(it){
       <div class="hint">Saved patterns live in this browser only. Export JSON to keep or share them.</div>`;
     const list=w.querySelector('.saved'), name=w.querySelector('input');
     const draw=()=>{list.innerHTML=''; const sv=store.get('opart.saved')||{};
-      Object.keys(sv).forEach(nm=>{const d=document.createElement('div'); d.className='it'; const st=Object.assign({},DEF,sv[nm]);
+      Object.keys(sv).forEach(nm=>{const d=document.createElement('div'); d.className='it'; let st; try{st=readSettings(sv[nm])}catch{return;}
         let thumb=''; try{ thumb=buildSVG(st); }catch(e){}
         d.innerHTML=`<button class="th" title="Load"><div class="vi" style="aspect-ratio:${st.W}/${st.H}">${thumb}</div><span></span></button><button class="del" title="Delete" aria-label="Delete">×</button>`;
         d.querySelector('span').textContent=nm;
@@ -1395,7 +1421,7 @@ function showModal(title,hint,text,apply){
 $('#mClose').onclick=()=>$('#modal').classList.remove('on');
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')});
 $('#mCopy').onclick=async()=>{
-  if(modalApply){ try{ setState(JSON.parse($('#mText').value),true); $('#modal').classList.remove('on'); toast('Settings loaded'); }catch(e){ toast('Invalid JSON'); } return; }
+  if(modalApply){ try{ if($('#mText').value.length>65536) throw Error('Settings too large'); setState(JSON.parse($('#mText').value),true); $('#modal').classList.remove('on'); toast('Settings loaded'); }catch(e){ toast('Invalid JSON'); } return; }
   try{ await navigator.clipboard.writeText($('#mText').value); toast('Copied'); }catch(e){ $('#mText').select(); toast('Press Ctrl/Cmd+C to copy'); }
 };
 let tT; function toast(m){const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('on'),1800);}

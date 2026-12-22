@@ -1,7 +1,5 @@
 # patternz
 
-Create op-art and moiré patterns in your browser.
+Create optical art with stripes, rings, rays and halftone dots.
 
-- Generate stripes, rings, rays, and halftone dots.
-- Adjust thickness, distortion, and colors, or layer patterns for moiré effects.
-- Export your designs as SVG or PNG.
+Open `index.html` and adjust the pattern. Add a second layer for a moiré effect. Export SVG or PNG, or save the settings as JSON to edit later.
