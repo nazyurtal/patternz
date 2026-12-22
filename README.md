@@ -17,3 +17,9 @@ Download an editable SVG or a PNG. Use **Import JSON** to reopen saved settings.
 ## Run locally
 
 Open `index.html` in a browser. The [user guide](docs/USER_GUIDE.md) covers the pattern controls.
+
+## Support
+
+For questions or bug reports, [open an issue](https://github.com/nazyurtal/patternz/issues). Include your browser and steps to reproduce the problem. See the [contributing guide](CONTRIBUTING.md) before submitting changes.
+
+Maintained by [Naz Yurtal](https://github.com/nazyurtal).
